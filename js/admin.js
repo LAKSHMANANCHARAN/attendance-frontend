@@ -1,0 +1,168 @@
+const API = "https://attendance-backend-chi.vercel.app";
+const token = localStorage.getItem("token");
+
+if (!token) window.location.href = "index.html";
+
+// Update current time
+function updateTime() {
+  const now = new Date();
+  document.getElementById("currentTime").innerText = now.toLocaleTimeString();
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// Load logs on page load
+window.addEventListener('DOMContentLoaded', loadLogs);
+
+async function loadLogs() {
+  const tbody = document.querySelector("tbody");
+  const mobileCards = document.getElementById("mobileCards");
+  
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="5"><div class="loader"></div><p>Loading...</p></td></tr>';
+  mobileCards.innerHTML = '<div class="loading-card"><div class="loader"></div><p>Loading...</p></div>';
+
+  try {
+    const res = await fetch(`${API}/api/attendance/all`, {
+      headers: { "Authorization": token }
+    });
+
+    const data = await res.json();
+    tbody.innerHTML = "";
+    mobileCards.innerHTML = "";
+
+    if (data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--gray);">No attendance records found</td></tr>';
+      mobileCards.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No attendance records found</p></div>';
+      updateStats(0, 0);
+      return;
+    }
+
+    const uniqueEmployees = new Set();
+    const today = new Date().toDateString();
+    let checkedInToday = 0;
+
+    data.forEach(item => {
+      uniqueEmployees.add(item.name);
+      const checkInDate = new Date(item.checkInTime).toDateString();
+      if (checkInDate === today) {
+        checkedInToday++;
+      }
+
+      // Check In Location
+      const checkInLat = item.checkInLocation?.latitude || "N/A";
+      const checkInLng = item.checkInLocation?.longitude || "N/A";
+      const checkInMapLink = checkInLat !== "N/A" ? `https://www.google.com/maps?q=${checkInLat},${checkInLng}` : "#";
+
+      // Check Out Location
+      const checkOutLat = item.checkOutLocation?.latitude || "N/A";
+      const checkOutLng = item.checkOutLocation?.longitude || "N/A";
+      const checkOutMapLink = checkOutLat !== "N/A" ? `https://www.google.com/maps?q=${checkOutLat},${checkOutLng}` : "#";
+
+      const checkOutTime = item.checkOutTime 
+        ? new Date(item.checkOutTime).toLocaleString()
+        : '<span style="color: var(--warning-color);">Not checked out</span>';
+
+      // Desktop Table Row
+      const row = `
+        <tr>
+          <td><i class="fas fa-user" style="color: var(--primary-color); margin-right: 8px;"></i>${item.name}</td>
+          <td>${new Date(item.checkInTime).toLocaleString()}</td>
+          <td>${checkOutTime}</td>
+          <td>
+            ${checkInLat !== "N/A" ? `<i class="fas fa-map-marker-alt" style="color: var(--secondary-color); margin-right: 5px;"></i>${checkInLat.toFixed(4)}, ${checkInLng.toFixed(4)}` : 'N/A'}<br>
+            ${checkInLat !== "N/A" ? `<a href="${checkInMapLink}" target="_blank"><i class="fas fa-external-link-alt"></i> View on Map</a>` : ''}
+          </td>
+          <td>
+            ${checkOutLat !== "N/A" ? `<i class="fas fa-map-marker-alt" style="color: var(--danger-color); margin-right: 5px;"></i>${checkOutLat.toFixed(4)}, ${checkOutLng.toFixed(4)}` : '<span style="color: var(--gray);">N/A</span>'}<br>
+            ${checkOutLat !== "N/A" ? `<a href="${checkOutMapLink}" target="_blank"><i class="fas fa-external-link-alt"></i> View on Map</a>` : ''}
+          </td>
+        </tr>
+      `;
+      tbody.innerHTML += row;
+
+      // Mobile Card
+      const card = `
+        <div class="attendance-card">
+          <div class="card-header">
+            <div class="employee-name">
+              <i class="fas fa-user-circle"></i>
+              <span>${item.name}</span>
+            </div>
+            <div class="status-badge ${item.checkOutTime ? 'completed' : 'active'}">
+              ${item.checkOutTime ? '<i class="fas fa-check-circle"></i> Completed' : '<i class="fas fa-clock"></i> Active'}
+            </div>
+          </div>
+          
+          <div class="card-body">
+            <div class="time-section">
+              <div class="time-item check-in">
+                <div class="time-label">
+                  <i class="fas fa-sign-in-alt"></i> Check In
+                </div>
+                <div class="time-value">${new Date(item.checkInTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                ${checkInLat !== "N/A" ? `
+                  <a href="${checkInMapLink}" target="_blank" class="location-link">
+                    <i class="fas fa-map-marker-alt"></i> ${checkInLat.toFixed(4)}, ${checkInLng.toFixed(4)}
+                  </a>
+                ` : '<span class="no-location">No location</span>'}
+              </div>
+              
+              <div class="time-divider"></div>
+              
+              <div class="time-item check-out">
+                <div class="time-label">
+                  <i class="fas fa-sign-out-alt"></i> Check Out
+                </div>
+                <div class="time-value">${item.checkOutTime ? new Date(item.checkOutTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '<span class="pending">Pending</span>'}</div>
+                ${checkOutLat !== "N/A" ? `
+                  <a href="${checkOutMapLink}" target="_blank" class="location-link">
+                    <i class="fas fa-map-marker-alt"></i> ${checkOutLat.toFixed(4)}, ${checkOutLng.toFixed(4)}
+                  </a>
+                ` : '<span class="no-location">No location</span>'}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      mobileCards.innerHTML += card;
+    });
+
+    updateStats(uniqueEmployees.size, checkedInToday);
+  } catch (error) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--danger-color);"><i class="fas fa-exclamation-triangle"></i> Error loading data</td></tr>';
+    mobileCards.innerHTML = '<div class="error-state"><i class="fas fa-exclamation-triangle"></i><p>Error loading data</p></div>';
+  }
+}
+
+function updateStats(total, checkedIn) {
+  document.getElementById("totalEmployees").innerText = total;
+  document.getElementById("checkedIn").innerText = checkedIn;
+}
+
+function filterTable() {
+  const input = document.getElementById("searchInput");
+  const filter = input.value.toUpperCase();
+  
+  // Filter desktop table
+  const table = document.getElementById("table");
+  const tr = table.getElementsByTagName("tr");
+  for (let i = 1; i < tr.length; i++) {
+    const td = tr[i].getElementsByTagName("td")[0];
+    if (td) {
+      const txtValue = td.textContent || td.innerText;
+      tr[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? "" : "none";
+    }
+  }
+  
+  // Filter mobile cards
+  const cards = document.querySelectorAll(".attendance-card");
+  cards.forEach(card => {
+    const name = card.querySelector(".employee-name span").textContent;
+    card.style.display = name.toUpperCase().indexOf(filter) > -1 ? "" : "none";
+  });
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "index.html";
+}
