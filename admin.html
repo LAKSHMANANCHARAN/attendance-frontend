@@ -55,6 +55,26 @@
       <div class="table-container">
         <div class="table-header">
           <h2><i class="fas fa-list"></i> Attendance Logs</h2>
+          <div class="filter-controls">
+            <div class="filter-group">
+              <select id="filterType" onchange="updateFilterOptions()">
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month" selected>This Month</option>
+                <option value="year">This Year</option>
+                <option value="custom">Custom Range</option>
+              </select>
+            </div>
+            <div class="custom-date-range" id="customDateRange" style="display: none;">
+              <input type="date" id="startDate">
+              <span>to</span>
+              <input type="date" id="endDate">
+            </div>
+            <button class="btn-filter" onclick="applyFilter()">
+              <i class="fas fa-filter"></i> Apply
+            </button>
+          </div>
           <div class="search-box">
             <i class="fas fa-search"></i>
             <input type="text" id="searchInput" placeholder="Search..." onkeyup="filterTable()">

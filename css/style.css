@@ -329,6 +329,80 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-group select {
+  padding: 10px 15px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  background: white;
+  color: var(--dark);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.filter-group select:focus {
+  border-color: var(--primary-color);
+}
+
+.custom-date-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-date-range input[type="date"] {
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.custom-date-range input[type="date"]:focus {
+  border-color: var(--primary-color);
+}
+
+.custom-date-range span {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.btn-filter {
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-filter:hover {
+  background: var(--primary-dark);
+  transform: translateY(-2px);
+}
+
+.btn-filter:active {
+  transform: translateY(0);
 }
 
 .search-box {
@@ -876,6 +950,27 @@ tbody td a:hover {
 
   .table-header h2 {
     font-size: 18px;
+    min-width: auto;
+  }
+
+  .filter-controls {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .filter-group select,
+  .btn-filter {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .custom-date-range {
+    width: 100%;
+  }
+
+  .custom-date-range input[type="date"] {
+    flex: 1;
   }
 
   .search-box input {
