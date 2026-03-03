@@ -1,7 +1,18 @@
 const API = "https://attendance-backend-chi.vercel.app";
 const token = localStorage.getItem("token");
+const loginTime = localStorage.getItem("loginTime");
 
-if (!token) window.location.href = "index.html";
+// Check session validity
+if (!token || !loginTime) {
+  window.location.href = "index.html";
+} else {
+  const daysSinceLogin = (Date.now() - parseInt(loginTime)) / (1000 * 60 * 60 * 24);
+  if (daysSinceLogin >= 7) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("loginTime");
+    window.location.href = "index.html";
+  }
+}
 
 // Update current time
 function updateTime() {
@@ -164,5 +175,6 @@ function filterTable() {
 
 function logout() {
   localStorage.removeItem("token");
+  localStorage.removeItem("loginTime");
   window.location.href = "index.html";
 }
